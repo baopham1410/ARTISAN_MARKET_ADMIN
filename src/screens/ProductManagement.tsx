@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Card, Row, Col, Typography, Button, Input, Form, Space, message, Spin, Popconfirm } from 'antd';
 import { ShoppingOutlined, NumberOutlined, TagOutlined, DeploymentUnitOutlined, PictureOutlined, AppstoreOutlined, FileAddOutlined, ArrowLeftOutlined, EditOutlined, DeleteOutlined, StarOutlined } from '@ant-design/icons';
 import { collection, onSnapshot, query, Firestore, DocumentData, deleteDoc, doc, QuerySnapshot, DocumentSnapshot, addDoc, Timestamp, updateDoc } from 'firebase/firestore'; 
-//                                                                                                                       ^ Đã thêm updateDoc
 
 // Import Context để lấy db
 import { useFirebase } from '../context/FirebaseContext'; 
@@ -33,23 +32,23 @@ interface ProductFormValues {
 }
 
 
-// --- 2. COMPONENT FORM THÊM SẢN PHẨM MỚI (Tái sử dụng cho Edit) ---
+// --- 2. COMPONENT FORM THÊM/CHỈNH SỬA SẢN PHẨM ---
 
 interface ProductFormProps {
     onCancel: () => void;
     onSave: (values: ProductFormValues) => Promise<void>; 
     isSaving: boolean;
-    initialValues?: ProductFormValues; // Thêm prop cho giá trị ban đầu (dùng khi chỉnh sửa)
-    isEditMode?: boolean; // Thêm prop để biết đang ở chế độ chỉnh sửa
+    initialValues?: ProductFormValues; 
+    isEditMode?: boolean; 
 }
 
 /**
- * Form nhập liệu chung cho sản phẩm mới và chỉnh sửa.
+ * Form nhập liệu chung cho sản phẩm mới và chỉnh sửa (ĐÃ CẬP NHẬT GIAO DIỆN).
  */
 const ProductBaseForm: React.FC<ProductFormProps> = ({ onCancel, onSave, isSaving, initialValues, isEditMode = false }) => {
     const [form] = Form.useForm<ProductFormValues>();
     
-    // Set giá trị ban đầu khi component load (đặc biệt khi là EditMode)
+    // Set giá trị ban đầu khi component load 
     React.useEffect(() => {
         if (initialValues) {
             form.setFieldsValue(initialValues);
@@ -62,15 +61,15 @@ const ProductBaseForm: React.FC<ProductFormProps> = ({ onCancel, onSave, isSavin
     const handleSave = async () => {
         try {
             const values = await form.validateFields();
-            // Đảm bảo price và quantity là number
             const finalValues = {
                 ...values,
                 price: Number(values.price),
                 quantity: Number(values.quantity),
             };
-            await onSave(finalValues); // Gọi hàm lưu/cập nhật của component cha
+            await onSave(finalValues); 
         } catch (errorInfo) {
             console.error('Validation Failed:', errorInfo);
+            message.error('Vui lòng kiểm tra lại các trường nhập liệu.');
         }
     };
 
@@ -81,13 +80,22 @@ const ProductBaseForm: React.FC<ProductFormProps> = ({ onCancel, onSave, isSavin
         <Card
             title={
                 <Space>
-                    <ArrowLeftOutlined onClick={onCancel} style={{ cursor: 'pointer' }} />
-                    <Title level={4} style={{ margin: 0 }}>{titleText}</Title>
+                    <Button 
+                        icon={<ArrowLeftOutlined />} 
+                        onClick={onCancel} 
+                        type="text" 
+                        style={{ color: '#333' }}
+                    />
+                    <Title level={4} style={{ margin: 0, color: '#333' }}>{titleText}</Title>
                 </Space>
             }
-            style={{ borderRadius: 10, marginTop: 20 }}
+            style={{ 
+                borderRadius: 12, 
+                marginTop: 20, 
+                boxShadow: '0 8px 20px rgba(0,0,0,0.08)' // Thêm box shadow
+            }}
         >
-            <Text type="secondary" style={{ display: 'block', marginBottom: 24 }}>
+            <Text type="secondary" style={{ display: 'block', marginBottom: 24, borderBottom: '1px solid #f0f0f0', paddingBottom: 16 }}>
                 {isEditMode ? 'Chỉnh sửa thông tin chi tiết của sản phẩm.' : 'Nhập thông tin chi tiết cho sản phẩm thủ công mới.'}
             </Text>
 
@@ -97,93 +105,110 @@ const ProductBaseForm: React.FC<ProductFormProps> = ({ onCancel, onSave, isSavin
                 initialValues={initialValues || { category: 'ceramics' }}
                 onFinish={handleSave}
             >
-                <Row gutter={24}>
-                    {/* CỘT TRÁI: Tên Sản Phẩm & Danh Mục */}
+                <Row gutter={40}> {/* Tăng gutter để có khoảng cách giữa 2 cột */}
+                    
+                    {/* CỘT TRÁI: Tên Sản Phẩm & Danh Mục & Ảnh */}
                     <Col xs={24} md={12}>
                         <Form.Item
                             name="name"
-                            label="Tên Sản Phẩm"
+                            label={<Text strong>Tên Sản Phẩm</Text>}
                             rules={[{ required: true, message: 'Vui lòng nhập tên sản phẩm!' }]}
                         >
-                            <Input placeholder="VD: Bình Gốm Lục Bình Hoa" prefix={<ShoppingOutlined />} />
+                            <Input placeholder="VD: Bình Gốm Lục Bình Hoa" prefix={<ShoppingOutlined />} size="large" />
                         </Form.Item>
                         
                         <Form.Item
                             name="category"
-                            label="Danh Mục"
+                            label={<Text strong>Danh Mục</Text>}
                             rules={[{ required: true, message: 'Vui lòng nhập danh mục!' }]}
                         >
-                            <Input placeholder="VD: ceramics" prefix={<DeploymentUnitOutlined />} /> 
+                            <Input placeholder="VD: ceramics" prefix={<DeploymentUnitOutlined />} size="large" /> 
                         </Form.Item>
                         
                         <Form.Item
                             name="imageURL"
-                            label="Ảnh Sản Phẩm (URL)"
+                            label={<Text strong>Ảnh Sản Phẩm (URL)</Text>}
                             rules={[{ required: true, message: 'Vui lòng nhập URL ảnh sản phẩm!' }]}
                         >
                             <Input 
                                 placeholder="Dán đường dẫn ảnh sản phẩm vào đây" 
                                 prefix={<PictureOutlined />} 
+                                size="large"
                             />
                         </Form.Item>
-                        <Text type="secondary" style={{ fontSize: 12, display: 'block', marginBottom: 15 }}>
-                            (Sử dụng URL ảnh tạm thời, sau này sẽ là Tải ảnh lên)
+                        <Text type="secondary" style={{ fontSize: 12, display: 'block', marginBottom: 20 }}>
+                            (Sử dụng URL ảnh để hiển thị trong danh sách)
                         </Text>
                     </Col>
                     
                     {/* CỘT PHẢI: Giá, Số Lượng & Mô Tả */}
                     <Col xs={24} md={12}>
-                        <Form.Item
-                            name="price"
-                            label="Giá (đ)"
-                            rules={[
-                                { required: true, message: 'Vui lòng nhập giá!' },
-                                { type: 'number', min: 0, transform: (value) => Number(value), message: 'Giá phải là số dương!' }
-                            ]}
-                        >
-                            <Input 
-                                type="number" 
-                                placeholder="350000" 
-                                min={0} 
-                                prefix={<TagOutlined />}
-                            />
-                        </Form.Item>
-                        
-                        <Form.Item
-                            name="quantity"
-                            label="Số Lượng Tồn"
-                            rules={[
-                                { required: true, message: 'Vui lòng nhập số lượng!' },
-                                { type: 'number', min: 0, transform: (value) => Number(value), message: 'Số lượng phải là số dương hoặc 0!' }
-                            ]}
-                        >
-                            <Input 
-                                type="number" 
-                                placeholder="50" 
-                                min={0} 
-                                prefix={<NumberOutlined />} 
-                            />
-                        </Form.Item>
+                        <Row gutter={24}>
+                            <Col span={12}>
+                                <Form.Item
+                                    name="price"
+                                    label={<Text strong>Giá (đ)</Text>}
+                                    rules={[
+                                        { required: true, message: 'Vui lòng nhập giá!' },
+                                        { type: 'number', min: 0, transform: (value) => Number(value), message: 'Giá phải là số dương!' }
+                                    ]}
+                                >
+                                    <Input 
+                                        type="number" 
+                                        placeholder="350000" 
+                                        min={0} 
+                                        prefix={<TagOutlined />}
+                                        size="large"
+                                    />
+                                </Form.Item>
+                            </Col>
+                            <Col span={12}>
+                                <Form.Item
+                                    name="quantity"
+                                    label={<Text strong>Số Lượng Tồn</Text>}
+                                    rules={[
+                                        { required: true, message: 'Vui lòng nhập số lượng!' },
+                                        { type: 'number', min: 0, transform: (value) => Number(value), message: 'Số lượng phải là số dương hoặc 0!' }
+                                    ]}
+                                >
+                                    <Input 
+                                        type="number" 
+                                        placeholder="50" 
+                                        min={0} 
+                                        prefix={<NumberOutlined />} 
+                                        size="large"
+                                    />
+                                </Form.Item>
+                            </Col>
+                        </Row>
 
                         <Form.Item
                             name="description"
-                            label="Mô Tả Sản Phẩm"
+                            label={<Text strong>Mô Tả Sản Phẩm</Text>}
                             rules={[{ required: true, message: 'Vui lòng nhập mô tả!' }]}
                         >
-                            <TextArea rows={4} placeholder="Sản phẩm thủ công mỹ nghệ tinh xảo, chất lượng cao..." />
+                            <TextArea rows={5} placeholder="Sản phẩm thủ công mỹ nghệ tinh xảo, chất lượng cao..." />
                         </Form.Item>
                     </Col>
                 </Row>
                 
                 {/* Nút Hành động */}
-                <Row justify="end" style={{ marginTop: 30 }}>
-                    <Space>
-                        <Button onClick={onCancel}>Hủy</Button>
+                <Row justify="end" style={{ marginTop: 40 }}>
+                    <Space size="large">
+                        <Button onClick={onCancel} size="large">
+                            Hủy
+                        </Button>
                         <Button 
                             type="primary" 
                             htmlType="submit" 
                             loading={isSaving}
-                            style={{ backgroundColor: isEditMode ? '#1890ff' : '#FF6F00', borderColor: isEditMode ? '#1890ff' : '#FF6F00', borderRadius: 8 }}
+                            size="large"
+                            // Màu cam chủ đạo cho nút chính
+                            style={{ 
+                                backgroundColor: isEditMode ? '#1890ff' : '#FF6F00', 
+                                borderColor: isEditMode ? '#1890ff' : '#FF6F00', 
+                                borderRadius: 8 
+                            }}
                         >
                             {buttonText}
                         </Button>
@@ -198,18 +223,21 @@ const ProductBaseForm: React.FC<ProductFormProps> = ({ onCancel, onSave, isSavin
 // --- 3. COMPONENT QUẢN LÝ SẢN PHẨM CHÍNH ---
 
 const customStyles = {
+    // Cập nhật styles cho Header
     tableHeader: {
         padding: '12px 0',
-        borderBottom: '1px solid #f0f0f0',
+        borderBottom: '2px solid #ddd', // Đường kẻ đậm hơn
         marginBottom: 16,
-        color: '#555',
+        color: '#333',
+        fontWeight: 'bold' as const, 
+        backgroundColor: '#fafafa', // Thêm màu nền nhạt
         display: 'flex' as const,
         alignItems: 'middle',
     },
     tableRow: {
-        padding: '12px 0',
-        borderBottom: '1px dotted #f0f0f0',
-        alignItems: 'middle',
+        padding: '16px 0', // Tăng padding
+        borderBottom: '1px solid #f0f0f0', // Đường kẻ rõ hơn
+        alignItems: 'top', // Canh lề trên cho hình ảnh
         display: 'flex' as const,
     },
     emptyTable: {
@@ -225,9 +253,9 @@ const ProductManagement: React.FC = () => {
     const [products, setProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
-    const [editingProduct, setEditingProduct] = useState<Product | null>(null); // State cho sản phẩm đang chỉnh sửa
+    const [editingProduct, setEditingProduct] = useState<Product | null>(null); 
 
-    // --- LOGIC FIRESTORE ---
+    // --- LOGIC FIRESTORE (Giữ nguyên) ---
 
     // 1. Tải Danh Sách Sản Phẩm (onSnapshot)
     useEffect(() => {
@@ -315,7 +343,6 @@ const ProductManagement: React.FC = () => {
                 quantity: Number(values.quantity),
                 description: values.description,
                 imageUrl: values.imageURL,
-                // Không cập nhật rating, createdAt
             });
 
             message.success(`Đã cập nhật sản phẩm "${values.name}" thành công!`);
@@ -360,9 +387,8 @@ const ProductManagement: React.FC = () => {
     
     // --- RENDERING ---
 
-    // Hàm render danh sách sản phẩm
+    // Hàm render danh sách sản phẩm (ĐÃ CẬP NHẬT GIAO DIỆN)
     const renderProductList = () => {
-        // (Không thay đổi phần hiển thị danh sách nếu không cần)
         if (loading) {
             return (
                 <div style={customStyles.emptyTable}>
@@ -378,30 +404,56 @@ const ProductManagement: React.FC = () => {
                     <Text type="secondary">
                         Chưa có sản phẩm nào
                         <br />
-                        Nhấn "Thêm Sản Phẩm" để bắt đầu
+                        Nhấn "**Thêm Sản Phẩm**" để bắt đầu
                     </Text>
                 </div>
             );
         }
-
+        
+        // Bố cục mới: Ảnh (2) | Tên & ID (4) | Danh Mục (4) | Giá (4) | Số Lượng (4) | Hành Động & Đánh Giá (6)
         return (
             <div>
                 {products.map(product => (
-                    <Row key={product.id} style={customStyles.tableRow} gutter={8} align="middle">
-                        <Col span={6}>
-                            <Text strong>{product.name}</Text>
-                            <Text type="secondary" style={{ display: 'block', fontSize: 12 }}>ID: {product.id}</Text>
+                    <Row key={product.id} style={customStyles.tableRow} gutter={16} align="middle">
+                        
+                        {/* Cột 1: Ảnh (2) */}
+                        <Col span={2}>
+                            <img 
+                                src={product.imageUrl || 'https://via.placeholder.com/50'} 
+                                alt={product.name} 
+                                style={{ width: 50, height: 50, objectFit: 'cover', borderRadius: 6, border: '1px solid #eee' }}
+                            />
                         </Col>
-                        <Col span={4}><Text>{product.category}</Text></Col>
-                        <Col span={4}><Text>{product.price.toLocaleString('vi-VN')} đ</Text></Col>
-                        <Col span={4}><Text>{product.quantity}</Text></Col>
+                        
+                        {/* Cột 2: Tên & ID (4) */}
+                        <Col span={4}>
+                            <Text strong style={{ color: '#000' }}>{product.name}</Text>
+                            <Text type="secondary" style={{ display: 'block', fontSize: 12 }}>ID: {product.id.substring(0, 8)}</Text>
+                        </Col>
+                        
+                        {/* Cột 3: Danh Mục (4) */}
+                        <Col span={4}>
+                            <Text>{product.category}</Text>
+                        </Col>
+                        
+                        {/* Cột 4: Giá (4) */}
+                        <Col span={4}>
+                            <Text strong style={{ color: '#FF6F00' }}>{product.price.toLocaleString('vi-VN')} đ</Text>
+                        </Col>
+                        
+                        {/* Cột 5: Số Lượng Tồn (4) */}
+                        <Col span={4}>
+                            <Text style={{ fontWeight: 500 }}>{product.quantity}</Text>
+                        </Col>
+                        
+                        {/* Cột 6: Hành Động & Đánh Giá (6) */}
                         <Col span={6}>
                             <Space size="middle">
                                 <Button 
                                     icon={<EditOutlined />} 
                                     size="small" 
                                     title="Chỉnh sửa"
-                                    onClick={() => openEditForm(product)} // GỌI HÀM MỞ FORM CHỈNH SỬA
+                                    onClick={() => openEditForm(product)} 
                                 />
                                 <Popconfirm
                                     title="Xác nhận xóa"
@@ -418,9 +470,9 @@ const ProductManagement: React.FC = () => {
                                     />
                                 </Popconfirm>
                             </Space>
-                            <Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 4 }}>
+                            <Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 4, color: '#777' }}>
                                 <StarOutlined style={{ marginRight: 4, color: '#FFC107' }} />
-                                {product.rating.toFixed(1)} sao
+                                **{product.rating.toFixed(1)}** sao
                             </Text>
                         </Col>
                     </Row>
@@ -438,7 +490,6 @@ const ProductManagement: React.FC = () => {
                 onSave={handleAddProduct}
                 isSaving={isSaving}
                 isEditMode={false}
-                // initialValues không cần thiết khi thêm mới
             />
         );
     }
@@ -457,9 +508,9 @@ const ProductManagement: React.FC = () => {
         return (
             <ProductBaseForm 
                 onCancel={handleCancelForm} 
-                onSave={handleUpdateProduct} // Gọi hàm cập nhật
+                onSave={handleUpdateProduct} 
                 isSaving={isSaving}
-                initialValues={initialFormValues} // Truyền dữ liệu hiện tại vào form
+                initialValues={initialFormValues} 
                 isEditMode={true}
             />
         );
@@ -467,33 +518,40 @@ const ProductManagement: React.FC = () => {
 
     return (
         <Card
-            title={<Title level={4} style={{ margin: 0 }}>Quản Lý Sản Phẩm</Title>}
+            title={<Title level={4} style={{ margin: 0, color: '#333' }}>Quản Lý Sản Phẩm</Title>}
             extra={
                 <Button 
                     type="primary" 
                     icon={<FileAddOutlined />} 
                     onClick={() => setViewMode('add')} 
-                    style={{ backgroundColor: '#FF6F00', borderColor: '#FF6F00', borderRadius: 8 }}
+                    // Màu cam chủ đạo
+                    style={{ backgroundColor: '#FF6F00', borderColor: '#FF6F00', borderRadius: 8, fontWeight: 'bold' }}
                 >
                     Thêm Sản Phẩm
                 </Button>
             }
-            style={{ borderRadius: 10 }}
+            style={{ 
+                borderRadius: 12, 
+                boxShadow: '0 8px 20px rgba(0,0,0,0.08)' // Thêm box shadow
+            }}
         >
-            <Text type="secondary" style={{ marginBottom: 16, display: 'block' }}>
-                Quản lý sản phẩm thủ công của bạn
+            <Text type="secondary" style={{ marginBottom: 16, display: 'block', borderBottom: '1px solid #f0f0f0', paddingBottom: 16 }}>
+                Quản lý và cập nhật thông tin sản phẩm thủ công.
             </Text>
             
-            {/* Header của bảng */}
-            <Row style={customStyles.tableHeader} gutter={8} align="middle">
-                <Col span={6}><Text strong>Tên Sản Phẩm</Text></Col>
+            {/* Header của bảng: Đã cập nhật span (2, 4, 4, 4, 4, 6) */}
+            <Row style={customStyles.tableHeader} gutter={16} align="middle">
+                <Col span={2}><Text strong>Ảnh</Text></Col>
+                <Col span={4}><Text strong>Tên Sản Phẩm</Text></Col>
                 <Col span={4}><Text strong>Danh Mục</Text></Col>
                 <Col span={4}><Text strong>Giá</Text></Col>
                 <Col span={4}><Text strong>Số Lượng Tồn</Text></Col>
                 <Col span={6}><Text strong>Hành Động & Đánh Giá</Text></Col>
             </Row>
 
-            {renderProductList()}
+            <div style={{ maxHeight: 'calc(100vh - 300px)', overflowY: 'auto' }}>
+                {renderProductList()}
+            </div>
 
         </Card>
     );
